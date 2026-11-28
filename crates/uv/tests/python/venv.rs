@@ -2127,6 +2127,39 @@ fn create_venv_powershell_unc() -> Result<()> {
     Ok(())
 }
 
+/// Activate a virtual environment with a non-ASCII prompt in Windows PowerShell.
+#[test]
+#[cfg(windows)]
+fn create_venv_powershell_non_ascii_prompt() {
+    let context = uv_test::test_context_with_versions!(&["3.12"]);
+
+    context
+        .venv()
+        .arg("--prompt")
+        .arg("café 测试")
+        .arg("--python")
+        .arg("3.12")
+        .assert()
+        .success();
+
+    uv_snapshot!(context.filters(), context.external_command("powershell.exe")
+        .arg("-NoProfile")
+        .arg("-NonInteractive")
+        .arg("-ExecutionPolicy")
+        .arg("Bypass")
+        .arg("-Command")
+        .arg(indoc! {r#"
+            $ErrorActionPreference = "Stop"
+            [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+            . .venv\Scripts\activate.ps1
+            $env:VIRTUAL_ENV_PROMPT
+        "#}), @"
+    exit_code: 0 (success)
+    ----- stdout -----
+    café 测试
+    ");
+}
+
 /// Check that the activate script still works with the path contains an apostrophe.
 #[test]
 #[cfg(target_os = "linux")]

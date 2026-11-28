@@ -539,6 +539,12 @@ pub(crate) fn create(
             .replace("{{ VIRTUAL_PROMPT }}", &virtual_prompt)
             .replace("{{ PATH_SEP }}", path_sep)
             .replace("{{ RELATIVE_SITE_PACKAGES }}", &relative_site_packages);
+        let activator = match *name {
+            // Windows PowerShell decodes a script without a byte order mark using the system code
+            // page, not UTF-8.
+            "activate.ps1" => format!("\u{feff}{activator}"),
+            _ => activator,
+        };
         fs_err::write(scripts.join(name), activator)?;
     }
 
